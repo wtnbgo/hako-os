@@ -194,6 +194,10 @@ The old names (rpmini-session / rpmini-dev / rpmini-launcher / rpmini-sdl-hello)
   rkbin DDR init (`rk3568_ddr_1560MHz_v1.26.bin`, redistributable under Rockchip's licence). Versions and sha256 are pinned in `debian/rules`.
 - It detects the model from an ADC value. The image build writes it to sector 64 of the SD card (`<binary>` in `elbe/rg353m-dev.xml`);
   partitions start at 16MiB.
+- Our patch `0011`: with volume up (GPIO3_A7) held at power on, the SPL skips the SD card (`mmc@fe2b0000`) and loads the U-Boot on the eMMC.
+  With stock Android on the eMMC, it passes that U-Boot ATAG_BOOTDEV (eMMC) and the boot mode BOOT_NORMAL (PMU_GRF OS_REG0)
+  (without them it boots hako from the SD card / shows its charging screen with a charger plugged in). How to set it up: RG353M in [chapter 1](1-device-setup.md).
+- `debian/rules` stops the build when a patch does not apply.
 
 **hako-launcher**: a launcher that starts apps from a list, doubling as system settings (`packages/hako-launcher/`). Also used in releases.
 

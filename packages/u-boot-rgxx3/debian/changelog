@@ -1,3 +1,52 @@
+u-boot-rgxx3 (2026.01-8) trixie; urgency=medium
+
+  * With volume up held, also write BOOT_NORMAL to the boot mode register:
+    with a charger plugged in, the stock U-Boot otherwise showed its
+    charging screen (screen off) instead of booting Android.
+
+ -- hako-os <hako@hako-os>  Mon, 30 Nov 2026 19:00:00 +0900
+
+u-boot-rgxx3 (2026.01-7) trixie; urgency=medium
+
+  * The key is volume up, not volume down: the stock U-Boot enters its
+    download mode while volume down (its KEY_VOLUMEUP) or F is held.
+  * Stop the build when a patch does not apply (a broken patch was skipped
+    silently and the build still succeeded).
+  * Drop the SD-first patch of 2026.01-2: upstream's
+    rk3566-anbernic-rg353p-u-boot.dtsi already has u-boot,spl-boot-order =
+    &sdmmc0, &sdhci, so the patch never applied (and was not needed).
+
+ -- hako-os <hako@hako-os>  Mon, 30 Nov 2026 18:15:00 +0900
+
+u-boot-rgxx3 (2026.01-5) trixie; urgency=medium
+
+  * ATAG_BOOTDEV starts with a version word; without it the stock U-Boot
+    read the device type as 0 ("Unknown bootdev type: 0x0").
+
+ -- hako-os <hako@hako-os>  Mon, 30 Nov 2026 17:30:00 +0900
+
+u-boot-rgxx3 (2026.01-4) trixie; urgency=medium
+
+  * With volume down held, also pass "booted from the eMMC" (ATAG_BOOTDEV)
+    on: the stock U-Boot otherwise boots an inserted SD card by itself.
+
+ -- hako-os <hako@hako-os>  Mon, 30 Nov 2026 17:00:00 +0900
+
+u-boot-rgxx3 (2026.01-3) trixie; urgency=medium
+
+  * Holding volume down at power on makes the SPL skip the SD card, so the
+    U-Boot on the eMMC (stock Android) starts even with a hako card inserted.
+
+ -- hako-os <hako@hako-os>  Mon, 30 Nov 2026 16:30:00 +0900
+
+u-boot-rgxx3 (2026.01-2) trixie; urgency=medium
+
+  * SPL looks at the SD card first, then the eMMC (was: the device it was
+    loaded from first). Written to the eMMC, it boots hako from an inserted
+    SD card and otherwise the U-Boot already on the eMMC (stock Android).
+
+ -- hako-os <hako@hako-os>  Mon, 30 Nov 2026 16:00:00 +0900
+
 u-boot-rgxx3 (2026.01-1) trixie; urgency=medium
 
   * Mainline U-Boot v2026.01 for the Anbernic RGxx3 family (RK3566), with

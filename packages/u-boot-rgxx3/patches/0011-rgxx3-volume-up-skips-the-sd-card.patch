@@ -1,0 +1,206 @@
+From: hako-os <hako@hako-os>
+Subject: [PATCH] rockchip: rgxx3: hold volume up to skip the SD card in SPL
+
+With the SPL in the eMMC and the SD card looked at first (the RG353P
+u-boot.dtsi: u-boot,spl-boot-order = &sdmmc0, &sdhci), an inserted hako card
+always wins. Holding volume up at power on now makes
+the SPL skip the SD card, so the U-Boot on the eMMC (stock Android) starts.
+(Not volume down: the stock U-Boot enters its download mode while volume
+down, which it calls KEY_VOLUMEUP, or F is still held.)
+
+spl-boot-order.c gets a weak board_spl_skip_boot_node() hook, called for each
+entry of u-boot,spl-boot-order; the RGxx3 board skips mmc@fe2b0000 (the SD
+card) while GPIO3_A7 (volume up, active low) reads low.
+
+The stock U-Boot picks its boot device from ATAG_BOOTDEV, which Rockchip's
+own SPL writes; without it, it boots an inserted SD card itself (seen on the
+serial console: "Boot from SDcard"). So the SPL also appends that tag
+("booted from the eMMC") when it skips the SD card.
+
+With a charger plugged in and an empty boot mode register (a cold power
+on), the stock U-Boot shows its charging screen and turns the screen off
+instead of booting Android. So the SPL also writes BOOT_NORMAL to the boot
+mode register (PMU_GRF OS_REG0) when it is empty.
+
+diff -ru a/arch/arm/mach-rockchip/spl-boot-order.c b/arch/arm/mach-rockchip/spl-boot-order.c
+--- a/arch/arm/mach-rockchip/spl-boot-order.c	2026-11-30 17:26:45.319619882 +0900
++++ b/arch/arm/mach-rockchip/spl-boot-order.c	2026-11-30 17:26:45.351518861 +0900
+@@ -97,6 +97,19 @@
+ 	return NULL;
+ }
+ 
++/**
++ * board_spl_skip_boot_node() - let the board drop a device from the boot order
++ *
++ * Called for each entry of u-boot,spl-boot-order, e.g. to skip the SD card
++ * while a key is held.
++ *
++ * Returns true to skip @node.
++ */
++__weak bool board_spl_skip_boot_node(int node)
++{
++	return false;
++}
++
+ void board_boot_order(u32 *spl_boot_list)
+ {
+ 	int idx = 0;
+@@ -152,6 +165,11 @@
+ 			continue;
+ 		}
+ 
++		if (board_spl_skip_boot_node(node)) {
++			debug("%s: board skips %s\n", __func__, conf);
++			continue;
++		}
++
+ 		/* Try to map this back onto SPL boot devices */
+ 		boot_device = spl_node_to_boot_device(node);
+ 		if (boot_device < 0) {
+diff -ru a/board/anbernic/rgxx3_rk3566/rgxx3-rk3566.c b/board/anbernic/rgxx3_rk3566/rgxx3-rk3566.c
+--- a/board/anbernic/rgxx3_rk3566/rgxx3-rk3566.c	2026-11-30 17:26:45.321098772 +0900
++++ b/board/anbernic/rgxx3_rk3566/rgxx3-rk3566.c	2026-11-30 17:26:45.390378320 +0900
+@@ -13,6 +13,7 @@
+ #include <fdt_support.h>
+ #include <i2c.h>
+ #include <linux/delay.h>
++#include <linux/sizes.h>
+ #include <mipi_dsi.h>
+ #include <mmc.h>
+ #include <panel.h>
+@@ -216,6 +217,135 @@
+ }
+ 
+ /*
++ * Holding volume up at power on boots from the eMMC (e.g. stock Android),
++ * even with an SD card inserted: the SPL skips the SD card (mmc@fe2b0000)
++ * in u-boot,spl-boot-order. Volume up is GPIO3_A7, active low; the SPL
++ * has no pinctrl for it, so set its pull-up in the GRF (as pinctrl-rockchip
++ * does for RK3568: bank 3 pull registers at GRF 0x80 + 0x20, pins 0-7 =
++ * 0xa0, 2 bits per pin, 2'b01 = pull-up) and read the port directly.
++ * (Not volume down: the stock U-Boot enters its download mode while volume
++ * down, which it calls KEY_VOLUMEUP, or F is still held.)
++ */
++#define GRF_BASE		0xfdc60000
++#define GRF_GPIO3A_P		0x00a0
++#define GPIO3_BASE		0xfe760000
++#define GPIO_EXT_PORT		0x0070
++
++static bool rgxx3_vol_up_held(void)
++{
++	/* GPIO3_A7: pull bits [15:14], write mask in the upper half */
++	writel((0x3 << (16 + 14)) | (0x1 << 14), GRF_BASE + GRF_GPIO3A_P);
++	udelay(2000);
++	return !(readl(GPIO3_BASE + GPIO_EXT_PORT) & BIT(7));
++}
++
++/*
++ * The stock (Rockchip) U-Boot on the eMMC picks its boot device from the
++ * ATAG_BOOTDEV tag that Rockchip's own SPL leaves in the ATAGS area (the same
++ * area mainline reads ATAG_DDR_MEM from, see mach-rockchip/sdram.c). Without
++ * it, it scans the devices and boots from an inserted SD card. So when the SD
++ * card is skipped, append a tag that says "booted from the eMMC".
++ * Layout of the tag as in Rockchip's U-Boot (rk_atags.h): version, devtype,
++ * devnum, mode, sdupdate, reserved[6], hash; BOOT_TYPE_EMMC = BIT(1).
++ * (Without the version word the stock U-Boot read devtype 0: "Unknown
++ * bootdev type: 0x0".)
++ */
++#define RGXX3_ATAGS_BASE	(SZ_2M - SZ_8K)
++#define RGXX3_ATAGS_END		SZ_2M
++#define RGXX3_ATAG_NONE		0
++#define RGXX3_ATAG_CORE		0x54410001
++#define RGXX3_ATAG_BOOTDEV	0x54410051
++#define RGXX3_ATAG_MAX		0x544100ff
++#define RGXX3_BOOT_TYPE_EMMC	BIT(1)
++
++struct rgxx3_tag_bootdev {
++	u32 size;	/* in u32 words, header included */
++	u32 magic;
++	u32 version;
++	u32 devtype;
++	u32 devnum;
++	u32 mode;
++	u32 sdupdate;
++	u32 reserved[6];
++	u32 hash;
++} __packed;
++
++static u32 rgxx3_js_hash(const void *buf, u32 len)
++{
++	u32 i, hash = 0x47C6A7E6;
++
++	for (i = 0; i < len; i++)
++		hash ^= ((hash << 5) + ((const char *)buf)[i] + (hash >> 2));
++
++	return hash;
++}
++
++static void rgxx3_atags_bootdev_emmc(void)
++{
++	u32 *addr = (u32 *)RGXX3_ATAGS_BASE;
++	struct rgxx3_tag_bootdev *t;
++
++	if (addr[1] != RGXX3_ATAG_CORE) {
++		printf("ATAGS: none found, boot device not passed on\n");
++		return;
++	}
++	while (addr < (u32 *)RGXX3_ATAGS_END) {
++		if (!addr[0] || addr[1] == RGXX3_ATAG_NONE ||
++		    addr[1] == RGXX3_ATAG_BOOTDEV)
++			break;
++		if (addr[1] < RGXX3_ATAG_CORE || addr[1] > RGXX3_ATAG_MAX)
++			return;
++		addr += addr[0];
++	}
++	if ((void *)addr + sizeof(*t) + 8 > (void *)RGXX3_ATAGS_END)
++		return;
++
++	t = (struct rgxx3_tag_bootdev *)addr;
++	memset(t, 0, sizeof(*t));
++	t->size = sizeof(*t) / sizeof(u32);
++	t->magic = RGXX3_ATAG_BOOTDEV;
++	t->devtype = RGXX3_BOOT_TYPE_EMMC;
++	t->devnum = 0;
++	t->hash = rgxx3_js_hash(t, sizeof(*t) - sizeof(u32));
++	addr += t->size;
++	addr[0] = 0;
++	addr[1] = RGXX3_ATAG_NONE;
++	printf("ATAGS: boot device eMMC for the next loader\n");
++}
++
++/*
++ * The stock U-Boot shows its charging screen (and turns the screen off) when
++ * a charger is plugged in and the boot mode register holds nothing (cold
++ * power on): see rockchip_get_boot_mode() and charge_animation_show() in
++ * Rockchip's U-Boot. Holding volume up asks for Android, so say "normal boot"
++ * there. The register is PMU_GRF OS_REG0 (reboot-mode in rk356x.dtsi).
++ */
++#define RGXX3_BOOT_MODE_REG	0xfdc20200
++#define RGXX3_BOOT_NORMAL	0x5242c300
++
++static void rgxx3_boot_mode_normal(void)
++{
++	if (readl(RGXX3_BOOT_MODE_REG))
++		return;
++	writel(RGXX3_BOOT_NORMAL, RGXX3_BOOT_MODE_REG);
++	printf("Boot mode: normal for the next loader\n");
++}
++
++bool board_spl_skip_boot_node(int node)
++{
++	const char *name = fdt_get_name(gd->fdt_blob, node, NULL);
++
++	if (!name || strcmp(name, "mmc@fe2b0000"))
++		return false;
++	if (!rgxx3_vol_up_held())
++		return false;
++	printf("Volume up held: not booting from the SD card\n");
++	rgxx3_atags_bootdev_emmc();
++	rgxx3_boot_mode_normal();
++	return true;
++}
++
++/*
+  * Buzz the buzzer so the user knows something is going on. Make it
+  * optional in case PWM is disabled or if CONFIG_DM_PWM is not
+  * enabled.

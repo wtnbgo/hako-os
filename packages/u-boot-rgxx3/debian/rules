@@ -46,7 +46,7 @@ override_dh_auto_configure:
 	tar -C $(O)/tf-a --strip-components=1 -xf $(CACHE)/tf-a-$(TFA_COMMIT).tar.gz
 	mkdir -p $(O)/tf-a/contrib/dtc
 	tar -C $(O)/tf-a/contrib/dtc --strip-components=1 -xf $(CACHE)/dtc-$(DTC_VER).tar.gz
-	for p in patches/*.patch; do patch -d $(O)/u-boot -p1 -s --no-backup-if-mismatch < $$p; done
+	for p in patches/*.patch; do patch -d $(O)/u-boot -p1 -s --no-backup-if-mismatch < $$p || exit 1; done
 
 override_dh_auto_build:
 	$(MK) -C $(O)/tf-a PLAT=rk3568 bl31 -j$$(nproc)

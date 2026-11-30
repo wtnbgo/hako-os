@@ -196,9 +196,57 @@ Whether it boots depends on the internal eMMC, because the boot ROM reads the lo
 
 | Internal eMMC | Result |
 |---|---|
-| a mainline-based loader (ROCKNIX installed to the eMMC) | boots: the first stage of the eMMC loader (U-Boot 2024.07 SPL) looks at the SD card first and loads U-Boot proper from it |
+| a mainline-based loader (ROCKNIX installed to the eMMC, or the one written in "Next to Android" below) | boots: the first stage of the eMMC loader (SPL) looks at the SD card first and loads U-Boot proper from it |
 | empty (no loader) | should boot: the ROM reads the SD card's loader directly (not checked) |
-| stock Android (Rockchip miniloader) | not checked. If it does not read the SD card, back up the eMMC in MaskROM mode (power on holding F + volume down) and erase its loader |
+| stock Android (Rockchip miniloader) | **does not boot**: Android starts even with the SD card inserted (checked on the device) |
+
+### Next to Android (stock Android on the eMMC)
+
+The stock loader ignores the SD card, so replace **only the first stage of the loader** on the eMMC with the mainline one (`idbloader.img` from `u-boot-rgxx3`).
+The Android partitions and Android's U-Boot (eMMC sector 16384) stay, and you pick what boots:
+
+| how you power on | what boots |
+|---|---|
+| hako SD card inserted, nothing held | hako |
+| **holding volume up** (let go after 2-3 seconds) | Android |
+| no SD card | Android |
+
+The boot flow:
+
+```mermaid
+flowchart TD
+    ROM["boot ROM"] --> SPL["eMMC sector 64: mainline TPL + SPL<br>(idbloader.img from u-boot-rgxx3)"]
+    SPL -->|"SD card, no volume up"| SDU["SD sector 16384: mainline U-Boot"]
+    SPL -->|"volume up held / no SD card"| EMU["eMMC sector 16384: Android's U-Boot<br>(Rockchip's 2017.09)"]
+    SDU -->|"extlinux"| HAKO["hako"]
+    EMU --> AND["Android"]
+```
+
+- With volume up held, the SPL skips the SD card and tells Android's U-Boot two things before starting it.
+  One is "booted from the eMMC" (ATAG_BOOTDEV); without it that U-Boot looks for the SD card itself and boots hako.
+  The other is the boot mode "normal"; without it, with a charger plugged in, it shows its charging screen and turns the screen off (a long press of power goes on).
+- Not volume down: Android's U-Boot enters its download mode while volume down (which it calls KEY_VOLUMEUP) or F is held.
+
+Write it from the stock loader's Loader mode (Linux PC, `rkdeveloptool`):
+
+1. Take `idbloader.img` out of the `u-boot-rgxx3` .deb:
+   `dd if=usr/lib/u-boot/rgxx3/u-boot-rockchip.bin of=idbloader.img bs=512 count=8128`.
+   That is eMMC sectors 64-8191 (up to Android's first partition); after the TPL + SPL it is filled with 0xff, so the old loader (it has spare copies) goes too.
+2. Power off, power on **holding F and volume down**, and connect the DC port to the PC. `rkdeveloptool list` shows `Loader`.
+3. Save the old loader and write `idbloader.img`:
+
+   ```sh
+   rkdeveloptool read 0 $((8192 * 512)) loader-area-before.bin   # length in bytes (Pine64's 1.32)
+   rkdeveloptool write 64 idbloader.img
+   rkdeveloptool reset
+   ```
+
+- Once it is there, update it from hako: `dd if=idbloader.img of=/dev/mmcblk0 bs=512 seek=64 conv=fsync`.
+- To undo, write sectors 64-8191 of the saved `loader-area-before.bin` back (from hako `dd ... skip=64 seek=64 count=8128`,
+  or `rkdeveloptool write` in Loader mode). Writing `MiniLoaderAll.bin` from the manufacturer's update with `rkdeveloptool upgrade-loader` also works.
+- `Creating Comm Object failed` from `rkdeveloptool` means no USB permission. Ubuntu's package gives the device to the `rkdeveloptool` group; add yourself to it.
+- If the eMMC loader is broken and nothing boots, the device is in MaskROM mode (no loader on the eMMC; `list` shows `Maskrom`).
+  Send a loader to RAM with `rkdeveloptool boot MiniLoaderAll.bin`, then write as above.
 
 - Checked: display, touch, pad (F is the home button), audio (headphones take over when plugged in), USB, GPU (panfrost), Wi-Fi.
 - Join Wi-Fi with `iwctl station wlan0 connect "<SSID>"` (iwd keeps the passphrase in `/var/lib/iwd/` and reconnects by itself).
