@@ -1,0 +1,24 @@
+rg353m-bsp (0.1.1) trixie; urgency=medium
+
+  * padmerge: the F button's input device is "adc-keys-home" and sends
+    BTN_BACK (both from a ROCKNIX patch), so it was left out of the merged pad.
+    Read it and offer it as BTN_MODE (home button for hako, guide for SDL);
+    a source that cannot be grabbed (hako-screen-idle grabs every input
+    device while the screen is off) is read anyway and grabbed later.
+  * WirePlumber: prefer the rk817 card (speakers / headphones) over HDMI,
+    which was picked as the default output, so nothing was heard.
+  * Depend on alsa-ucm-conf: its Rockchip/rk817-sound profile (simple-card
+    rk817_ext) switches the speakers off when headphones are plugged in
+    (without UCM both played together).
+  * Session: MESA_GL_VERSION_OVERRIDE=3.3 / GLSL 330. panfrost offers desktop
+    OpenGL 3.1 on the Mali-G52 and raylib asks for 3.3 core, so the raylib
+    apps quit at once ("Failed to initialize graphics device").
+
+ -- hako-os <hako@hako-os>  Mon, 30 Nov 2026 00:30:00 +0900
+
+rg353m-bsp (0.1.0) trixie; urgency=medium
+
+  * First version for the Anbernic RG353M (RK3566): extlinux.conf for U-Boot,
+    USB-C device mode, one merged gamepad for SDL. Not checked on the device yet.
+
+ -- hako-os <hako@hako-os>  Sun, 29 Nov 2026 23:50:00 +0900

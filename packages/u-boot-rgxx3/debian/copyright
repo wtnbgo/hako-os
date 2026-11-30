@@ -1,0 +1,18 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+
+Files: *
+Copyright: hako-os contributors
+License: MIT
+ See LICENSE at the top of the hako-os repository.
+
+Files: usr/lib/u-boot/rgxx3/u-boot-rockchip.bin
+Comment: built from the sources pinned in debian/rules:
+ - U-Boot v2026.01 (https://source.denx.de/u-boot/u-boot), GPL-2.0+, with two
+   patches from ROCKNIX (patches/, GPL-2.0)
+ - Trusted Firmware-A (https://github.com/ARM-software/arm-trusted-firmware),
+   BSD-3-Clause (/usr/share/doc/u-boot-rgxx3/tf-a-license.rst)
+ - rkbin rk3568_ddr_1560MHz_v1.26.bin (https://github.com/rockchip-linux/rkbin),
+   Rockchip binary licence (/usr/share/doc/u-boot-rgxx3/rkbin-LICENSE): use, copy
+   and distribution permitted
+License: GPL-2.0+ and BSD-3-Clause and Rockchip-rkbin
+ See the files named above.

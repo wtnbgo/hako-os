@@ -1,0 +1,29 @@
+From: hako-os <hako@hako-os>
+Subject: [PATCH] input: adc-keys: keep BTN_MODE when there is no rocknix-joypad
+
+ROCKNIX's mainline patch "input: adc-keys: redirect keycode 316 to
+rocknix-joypad" sends BTN_MODE only to the rocknix-joypad input device. The
+RK3566 boards do not use that driver (ROCKNIX_JOYPAD=no), so the F (mode)
+button of the Anbernic RGxx3 was lost. Redirect only when the joypad exists;
+otherwise report it from the adc-keys device as upstream does.
+
+--- a/drivers/input/keyboard/adc-keys.c	2026-11-29 23:19:54.491565484 +0900
++++ b/drivers/input/keyboard/adc-keys.c	2026-11-29 23:19:54.493237735 +0900
+@@ -75,7 +75,7 @@
+ 		keycode = 0;
+ 
+ 	if (st->last_key && st->last_key != keycode) {
+-		if (st->last_key == 316) {
++		if (st->last_key == 316 && joypad_input_g) {
+ 			rk_send_key_f_key_down();
+ 		} else {
+ 			input_report_key(input, st->last_key, 0);
+@@ -83,7 +83,7 @@
+ 	}
+ 
+ 	if (keycode) {
+-		if (keycode == 316) {
++		if (keycode == 316 && joypad_input_g) {
+ 			rk_send_key_f_key_up();
+ 		} else {
+ 			input_report_key(input, keycode, 1);

@@ -1,0 +1,20 @@
+Source: u-boot-rgxx3
+Section: admin
+Priority: optional
+Maintainer: hako-os <hako@hako-os>
+Build-Depends: debhelper-compat (= 13), bc, bison, flex, swig, curl,
+ device-tree-compiler, python3:native, python3-dev:native, python3-pyelftools,
+ python3-setuptools, python3-libfdt:native, libssl-dev:native,
+ libgnutls28-dev:native, uuid-dev:native
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+
+Package: u-boot-rgxx3
+Architecture: arm64
+Depends: ${misc:Depends}
+Description: U-Boot for the Anbernic RGxx3 handhelds (RK3566), for hako
+ Mainline U-Boot (anbernic-rgxx3-rk3566_defconfig) with mainline TF-A (bl31)
+ and the Rockchip DDR init blob from rkbin, packed as u-boot-rockchip.bin.
+ It detects the model (RG353M, RG353P, RG353V, ...) from an ADC value and picks
+ the matching device tree. The image build writes it to sector 64 (32 KiB) of
+ the SD card; the package only carries the file.

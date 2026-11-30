@@ -1,0 +1,7 @@
+u-boot-rgxx3 (2026.01-1) trixie; urgency=medium
+
+  * Mainline U-Boot v2026.01 for the Anbernic RGxx3 family (RK3566), with
+    mainline TF-A and the Rockchip DDR init blob, as u-boot-rockchip.bin to be
+    written at sector 64 of the SD card.
+
+ -- hako-os <hako@hako-os>  Sun, 29 Nov 2026 23:30:00 +0900

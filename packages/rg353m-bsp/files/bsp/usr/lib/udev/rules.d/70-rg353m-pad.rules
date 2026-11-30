@@ -1,0 +1,5 @@
+# Anbernic RG353M: the controls are split over three input devices; rg353m-padmerge
+# offers them as one gamepad. Hide the sources from SDL (it lists joysticks from
+# udev's ID_INPUT_JOYSTICK), so applications see only the merged pad.
+# (adc-keys-home is the F button; ROCKNIX's patches rename the upstream "adc-keys".)
+SUBSYSTEM=="input", KERNEL=="event*", ATTRS{name}=="gpio-keys-control|adc-joystick|adc-keys-home", ENV{ID_INPUT_JOYSTICK}="", ENV{ID_INPUT_KEY}=""

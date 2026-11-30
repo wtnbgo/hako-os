@@ -1,0 +1,13 @@
+[Unit]
+Description=Merge the RG353M controls into one gamepad
+After=systemd-udev-settle.service systemd-udevd.service
+Before=hako-session.service
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/rg353m/padmerge
+Restart=always
+RestartSec=1
+
+[Install]
+WantedBy=multi-user.target

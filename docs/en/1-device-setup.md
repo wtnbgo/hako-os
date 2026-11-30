@@ -3,12 +3,14 @@
 [日本語](../ja/1-実機の準備.md)
 
 How to back up the device, replace the bootloader (ABL) with OpenABL, write the dev image to a microSD card and boot it.
-Two devices are supported:
+Two devices boot through OpenABL:
 
 | Device | SoC | Device model in the OpenABL menu |
 |---|---|---|
 | Retroid Pocket Mini (V1) | SM8250 | Retroid Pocket Mini (not V2) |
 | Anbernic RG 55G1 | SM4450 | Anbernic RG 55G1 |
+
+The **Anbernic RG353M (Rockchip RK3566)** does not use OpenABL and is set up differently; see "Anbernic RG353M" at the end of this chapter.
 
 Backup and flashing are done from a PC over **EDL** (Qualcomm's 9008 mode).
 EDL runs before ABL, so it works without Android and even after a bad ABL write. The PC can run Windows or Linux.
@@ -134,8 +136,8 @@ python3 tools/edl/hako_edl.py rpmini flash ~/hako-backup abl_signed-SM8250.elf
 
 ```bash
 git clone --recursive https://github.com/wtnbgo/hako-os && cd hako-os
-kernel/build.sh                        # kernel .deb (once; for the RG 55G1: SOC=SM4450 kernel/build.sh)
-bash scripts/build-image.sh dev        # → out/images/dev/rpmini-dev.img (for the RG 55G1 add BOARD=rg55g1)
+kernel/build.sh                        # kernel .deb (once; RG 55G1: SOC=SM4450, RG353M: SOC=RK3566)
+bash scripts/build-image.sh dev        # → out/images/dev/rpmini-dev.img (RG 55G1: BOARD=rg55g1, RG353M: BOARD=rg353m)
 ```
 
 - The first time, you need to set up the build environment (creating ELBE's initvm takes about 30 minutes). See "Build environment" in [reference.md](reference.md).
@@ -179,6 +181,27 @@ bash scripts/build-image.sh dev        # → out/images/dev/rpmini-dev.img (for 
   On the Retroid Pocket Mini, `abl.elf` in the recovery package (Android 13) was the same as the stock ABL (`cf5713…`).
   `check` and `flash` can tell the stock ABL with the same `--stock`.
 - If Android won't boot either: write back the manufacturer's recovery package with QFIL or similar. Restore the device-specific partitions from the backup.
+
+## Anbernic RG353M (Rockchip RK3566)
+
+On Rockchip devices the boot ROM reads the boot loader (U-Boot) from a fixed place on the SD card (sector 64).
+`rg353m-dev.img` has U-Boot there (`u-boot-rgxx3`, mainline U-Boot v2026.01), so **writing it to an SD card and inserting it is enough**.
+No OpenABL and no backup are needed.
+
+1. Write `rg353m-dev.img` (from `BOARD=rg353m bash scripts/build-image.sh dev`) to a microSD card.
+2. Power off, insert it into the OS slot (TF1 / INT), and power on without pressing anything.
+3. Connect the port marked **DC** to the PC and run `ssh -o HostKeyAlias=rg353m root@192.168.7.2`.
+
+Whether it boots depends on the internal eMMC, because the boot ROM reads the loader there first.
+
+| Internal eMMC | Result |
+|---|---|
+| a mainline-based loader (ROCKNIX installed to the eMMC) | boots: the first stage of the eMMC loader (U-Boot 2024.07 SPL) looks at the SD card first and loads U-Boot proper from it |
+| empty (no loader) | should boot: the ROM reads the SD card's loader directly (not checked) |
+| stock Android (Rockchip miniloader) | not checked. If it does not read the SD card, back up the eMMC in MaskROM mode (power on holding F + volume down) and erase its loader |
+
+- Checked: display, touch, pad (F is the home button), audio (headphones take over when plugged in), USB, GPU (panfrost). Wi-Fi not tried yet.
+- Details: `rg353m-bsp` and `u-boot-rgxx3` in the reference.
 
 ## Another way: Android root scripts (Retroid Pocket Mini)
 

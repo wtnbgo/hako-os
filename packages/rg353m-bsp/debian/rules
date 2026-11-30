@@ -1,0 +1,17 @@
+#!/usr/bin/make -f
+%:
+	dh $@
+
+override_dh_installsystemd:
+	# never restart the gadget on upgrade: it drops the USB link that the upgrade runs over
+	dh_installsystemd -prg353m-bsp --no-stop-on-upgrade --no-restart-after-upgrade rg353m-usb-gadget.service
+	dh_installsystemd -prg353m-bsp rg353m-padmerge.service
+
+override_dh_fixperms:
+	dh_fixperms
+	chmod 0755 \
+		debian/rg353m-bsp/usr/sbin/rg353m-update-esp \
+		debian/rg353m-bsp/usr/lib/rg353m/usb-gadget \
+		debian/rg353m-bsp/usr/lib/rg353m/padmerge \
+		debian/rg353m-bsp/etc/kernel/postinst.d/zz-rg353m-esp \
+		debian/rg353m-bsp/etc/initramfs/post-update.d/zz-rg353m-esp

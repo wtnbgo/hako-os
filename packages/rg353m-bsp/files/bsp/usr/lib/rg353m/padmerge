@@ -1,0 +1,111 @@
+#!/usr/bin/python3
+"""Merge the RG353M's controls into one gamepad (uinput) for SDL.
+
+The device tree splits them into three input devices:
+  gpio-keys-control  face buttons, d-pad (BTN_DPAD_*), shoulders, select/start, stick clicks
+  adc-joystick       both sticks (ABS_X/Y, ABS_RX/RY)
+  adc-keys-home      the F button (a ROCKNIX patch renames the upstream "adc-keys" and makes it
+                     BTN_BACK instead of BTN_MODE; it is offered as BTN_MODE, which hako's
+                     triggerhappy rule takes as the home button and SDL as guide)
+SDL would see two or three separate pads. This grabs them and offers one
+device, "Anbernic RG353M Gamepad" (bus 0x19, 484b:3531), with the d-pad as a
+hat (ABS_HAT0X/Y). The volume keys (gpio-keys-vol) are left alone.
+udev (70-rg353m-pad.rules) hides the source devices from SDL.
+"""
+import selectors
+import sys
+import time
+
+import evdev
+from evdev import ecodes as e
+
+NAME = 'Anbernic RG353M Gamepad'
+SOURCES = ('gpio-keys-control', 'adc-joystick', 'adc-keys-home')
+BUTTONS = [e.BTN_SOUTH, e.BTN_EAST, e.BTN_NORTH, e.BTN_WEST, e.BTN_TL, e.BTN_TR, e.BTN_TL2, e.BTN_TR2,
+           e.BTN_SELECT, e.BTN_START, e.BTN_MODE, e.BTN_THUMBL, e.BTN_THUMBR]
+DPAD = {e.BTN_DPAD_LEFT: (e.ABS_HAT0X, -1), e.BTN_DPAD_RIGHT: (e.ABS_HAT0X, 1),
+        e.BTN_DPAD_UP: (e.ABS_HAT0Y, -1), e.BTN_DPAD_DOWN: (e.ABS_HAT0Y, 1)}
+STICKS = (e.ABS_X, e.ABS_Y, e.ABS_RX, e.ABS_RY)
+RENAME = {e.BTN_BACK: e.BTN_MODE}  # the F button (adc-keys-home)
+
+
+def find_sources(timeout=30):
+    """the source devices by name; waits for them at boot (adc-joystick probes late)"""
+    end = time.monotonic() + timeout
+    while True:
+        found = {}
+        for path in evdev.list_devices():
+            d = evdev.InputDevice(path)
+            if d.name in SOURCES and d.name not in found:
+                found[d.name] = d
+            else:
+                d.close()
+        if len(found) == len(SOURCES) or time.monotonic() > end:
+            return found
+        for d in found.values():
+            d.close()
+        time.sleep(1)
+
+
+def main():
+    src = find_sources()
+    missing = [n for n in SOURCES if n not in src]
+    if missing:
+        print('padmerge: missing', ', '.join(missing), file=sys.stderr)
+        if not src:
+            return 1
+    absinfo = []
+    js = src.get('adc-joystick')
+    if js:
+        caps = dict(js.capabilities(absinfo=True).get(e.EV_ABS, []))
+        absinfo = [(code, caps[code]) for code in STICKS if code in caps]
+    hat = evdev.AbsInfo(value=0, min=-1, max=1, fuzz=0, flat=0, resolution=0)
+    cap = {e.EV_KEY: BUTTONS, e.EV_ABS: absinfo + [(e.ABS_HAT0X, hat), (e.ABS_HAT0Y, hat)]}
+    ui = evdev.UInput(cap, name=NAME, vendor=0x484b, product=0x3531, version=1, bustype=0x19)
+
+    sel = selectors.DefaultSelector()
+    # hako-screen-idle grabs every input device while the screen is off; a source that
+    # cannot be grabbed now is read anyway and grabbed again later (udev already hides
+    # the sources from SDL, the grab only keeps their events from other readers)
+    ungrabbed = {}  # path -> device (InputDevice is not hashable)
+    for d in src.values():
+        try:
+            d.grab()
+        except OSError:
+            ungrabbed[d.path] = d
+        sel.register(d, selectors.EVENT_READ)
+    if ungrabbed:
+        print('padmerge: not grabbed yet:', ', '.join(d.name for d in ungrabbed.values()), flush=True)
+    held = {code: 0 for code in DPAD}
+    print(f'padmerge: {NAME} from {", ".join(src)}', flush=True)
+    while True:
+        for path, d in list(ungrabbed.items()):
+            try:
+                d.grab()
+                del ungrabbed[path]
+            except OSError:
+                pass
+        for key, _ in sel.select(timeout=3 if ungrabbed else None):
+            try:
+                events = list(key.fileobj.read())
+            except OSError:
+                return 1  # a source went away: let systemd restart us
+            for ev in events:
+                if ev.type == e.EV_KEY and ev.code in RENAME:
+                    if ev.value in (0, 1):
+                        ui.write(e.EV_KEY, RENAME[ev.code], ev.value)
+                elif ev.type == e.EV_KEY and ev.code in DPAD:
+                    held[ev.code] = 1 if ev.value else 0
+                    axis = DPAD[ev.code][0]
+                    v = sum(d for c, (a, d) in DPAD.items() if a == axis and held[c])
+                    ui.write(e.EV_ABS, axis, v)
+                elif ev.type == e.EV_KEY and ev.code in BUTTONS and ev.value in (0, 1):
+                    ui.write(e.EV_KEY, ev.code, ev.value)
+                elif ev.type == e.EV_ABS and ev.code in STICKS:
+                    ui.write(e.EV_ABS, ev.code, ev.value)
+                if ev.type == e.EV_SYN and ev.code == e.SYN_REPORT:
+                    ui.syn()
+
+
+if __name__ == '__main__':
+    sys.exit(main())

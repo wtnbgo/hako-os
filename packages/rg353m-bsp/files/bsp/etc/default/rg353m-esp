@@ -1,0 +1,6 @@
+# Settings for rg353m-update-esp (extlinux.conf written to the ESP for U-Boot)
+ESP=/boot/efi
+DIR=rg353m
+LABEL="hako (Anbernic RG353M)"
+DTB=rockchip/rk3566-anbernic-rg353p.dtb
+CMDLINE="root=PARTLABEL=rootA rw rootwait console=tty0 quiet splash loglevel=3 logo.nologo vt.global_cursor_default=0"

@@ -1,0 +1,55 @@
+#!/bin/sh
+# Install a kernel, its initrd and the board DTB to the FAT boot partition (ESP)
+# and write the extlinux.conf that U-Boot (distro boot / bootstd) reads.
+#
+#   rg353m-update-esp [<kernel version>]     default: newest installed *-rk3566 kernel
+#
+# Called from /etc/kernel/postinst.d and /etc/initramfs/post-update.d.
+# Settings: /etc/default/rg353m-esp
+set -e
+
+ESP=/boot/efi
+DIR=rg353m
+LABEL="hako (Anbernic RG353M)"
+# the RG353M uses the RG353P device tree (U-Boot's rgxx3 board code says the
+# same: "Device is identical to RG353P")
+DTB=rockchip/rk3566-anbernic-rg353p.dtb
+CMDLINE="root=PARTLABEL=rootA rw rootwait console=tty0"
+[ -r /etc/default/rg353m-esp ] && . /etc/default/rg353m-esp
+
+ver=$1
+if [ -z "$ver" ]; then
+	ver=$(ls /boot/vmlinuz-*-rk3566 2>/dev/null | sed 's|^/boot/vmlinuz-||' | sort -V | tail -n1)
+fi
+case "$ver" in *-rk3566) ;; *) exit 0 ;; esac
+[ -f "/boot/vmlinuz-$ver" ] || { echo "rg353m-update-esp: no /boot/vmlinuz-$ver" >&2; exit 0; }
+[ -d "$ESP" ] || { echo "rg353m-update-esp: $ESP missing, skipped" >&2; exit 0; }
+
+mkdir -p "$ESP/$DIR" "$ESP/extlinux" "$ESP/dtbs/rockchip"
+
+# FAT has no atomic rename-over; copy to a temp name, then replace.
+install_file() { cp "$1" "$2.new" && sync && mv -f "$2.new" "$2"; }
+
+install_file "/boot/vmlinuz-$ver" "$ESP/$DIR/Image"
+initrd_line=
+if [ -f "/boot/initrd.img-$ver" ]; then
+	install_file "/boot/initrd.img-$ver" "$ESP/$DIR/initrd.img"
+	initrd_line="	initrd /$DIR/initrd.img"
+fi
+install_file "/usr/lib/linux-image-$ver/$DTB" "$ESP/dtbs/$DTB"
+
+{
+	echo "# written by rg353m-update-esp ($ver)"
+	echo "default hako"
+	echo "timeout 0"
+	echo ""
+	echo "label hako"
+	echo "	menu label $LABEL"
+	echo "	linux /$DIR/Image"
+	[ -n "$initrd_line" ] && echo "$initrd_line"
+	echo "	fdt /dtbs/$DTB"
+	echo "	append $CMDLINE"
+} > "$ESP/extlinux/extlinux.conf.new"
+mv -f "$ESP/extlinux/extlinux.conf.new" "$ESP/extlinux/extlinux.conf"
+sync
+echo "rg353m-update-esp: $ver -> $ESP (extlinux)"

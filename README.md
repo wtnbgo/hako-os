@@ -16,17 +16,18 @@ Every component is a .deb.
 |---|---|---|---|---|
 | Retroid Pocket Mini (V1) | SM8250 (Snapdragon 865) | `rpmini-dev.img` | main target: display, touch, pad, audio, USB, Wi-Fi, Bluetooth, GPU, suspend | suspend is shallow (s2idle only); power off to keep the battery |
 | Anbernic RG 55G1 | SM4450 (Snapdragon G1 Gen 2) | `rg55g1-dev.img` | display, touch, pad, speakers, USB, GPU (hako-mesa), clock | headphones do not take over from the speakers; fan always on; Wi-Fi connection not tried yet |
+| Anbernic RG353M | RK3566 | `rg353m-dev.img` | boots from SD with mainline U-Boot (no OpenABL): display, touch, pad, audio (speakers / headphones), USB, GPU (panfrost) | Wi-Fi not tried yet; with the stock Android loader on the eMMC, booting from SD is not checked |
 
-Setting up a device (backup and OpenABL over EDL from a Windows or Linux PC, then the image): [docs chapter 1](docs/en/1-device-setup.md).
+Setting up a device (backup and OpenABL over EDL from a Windows or Linux PC, then the image; the RG353M only needs the SD card): [docs chapter 1](docs/en/1-device-setup.md).
 How the RG 55G1 was brought up: [chapter 5](docs/en/5-example-rg55g1.md).
 
 | dir | content |
 |---|---|
-| kernel/   | kernel build per SoC (SM8250, SM4450): pinned upstream + ROCKNIX patches/DTS, config fragments -> linux-image .deb |
-| packages/ | own Debian packages (below) and board support (rpmini-bsp, rg55g1-bsp) |
+| kernel/   | kernel build per SoC (SM8250, SM4450, RK3566): pinned upstream + ROCKNIX patches/DTS, config fragments -> linux-image .deb |
+| packages/ | own Debian packages (below) and board support (rpmini-bsp, rg55g1-bsp, rg353m-bsp, u-boot-rgxx3) |
 | samples/  | samples run from /data/dev/apps without packaging (LÖVE) |
 | repo/     | reprepro config; built .debs are published here (repo/dists, repo/pool are not tracked) |
-| elbe/     | ELBE project XMLs (per board: rpmini-dev.xml, rg55g1-dev.xml) |
+| elbe/     | ELBE project XMLs (per board: rpmini-dev.xml, rg55g1-dev.xml, rg353m-dev.xml) |
 | scripts/  | build / deploy / flash helpers |
 | tools/    | device setup: tools/edl/hako_edl.py (backup, OpenABL flash/restore over EDL; QPST on Windows, qdl on Linux), Android-side fallback scripts |
 | docs/     | documentation (en / ja) |

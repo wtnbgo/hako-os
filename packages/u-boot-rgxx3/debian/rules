@@ -1,0 +1,72 @@
+#!/usr/bin/make -f
+# Pinned upstream sources, fetched into build/uboot/src/ of the repository and checked.
+UBOOT_VER := v2026.01
+UBOOT_SHA256 := 03bb43c58d2343ee48dd191e0f181f0108425b179d84519add3a977071c3f654
+UBOOT_URL := https://github.com/u-boot/u-boot/archive/refs/tags/$(UBOOT_VER).tar.gz
+# TF-A: the commit ROCKNIX builds for RK3566 (packages/tools/atf)
+TFA_COMMIT := a881364e03b0c5b3a8c00f20ad6fbdda53a57031
+TFA_SHA256 := 6ba15d80afe8879e099e753798bb4adaebfaf934fbd577a654b86e49a6b0245e
+TFA_URL := https://github.com/ARM-software/arm-trusted-firmware/archive/$(TFA_COMMIT).tar.gz
+# TF-A's libfdt comes from its contrib/dtc submodule, which the archive above lacks
+DTC_VER := 1.7.2
+DTC_SHA256 := 8f1486962f093f28a2f79f01c1fd82f144ef640ceabe555536d43362212ceb7c
+DTC_URL := https://git.kernel.org/pub/scm/utils/dtc/dtc.git/snapshot/dtc-$(DTC_VER).tar.gz
+# rkbin: DDR init (TPL) for RK3566/RK3568, the file and commit ROCKNIX uses
+RKBIN_COMMIT := 3e288fe814e059dd06833495f845cab04ac20a5c
+RKBIN_URL := https://raw.githubusercontent.com/rockchip-linux/rkbin/$(RKBIN_COMMIT)
+DDR_BIN := rk3568_ddr_1560MHz_v1.26.bin
+DDR_SHA256 := acb4e054298f0f0c8471dd3d45de07a1c77b67e687ec6e77ede365a087f1d95a
+RKBIN_LICENSE_SHA256 := 1b3cfbd212ef0e645b34aa6beee07343ce954a4f512338f12317ab297a9c9829
+
+TOP := $(abspath $(CURDIR)/../..)
+CACHE := $(TOP)/build/uboot/src
+O := $(CURDIR)/obj
+DEST := $(CURDIR)/debian/u-boot-rgxx3
+# host tools must not see the cross flags dpkg-buildpackage exports
+MK := env -u CFLAGS -u CXXFLAGS -u CPPFLAGS -u LDFLAGS -u CC -u CXX make CROSS_COMPILE=aarch64-linux-gnu- HOSTCC=gcc
+
+define fetch
+	[ -f $(CACHE)/$(2) ] || { curl -sSfL -o $(CACHE)/$(2).part $(1) && mv $(CACHE)/$(2).part $(CACHE)/$(2); }
+	echo "$(3)  $(CACHE)/$(2)" | sha256sum -c --quiet
+endef
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+	mkdir -p $(CACHE)
+	$(call fetch,$(UBOOT_URL),u-boot-$(UBOOT_VER).tar.gz,$(UBOOT_SHA256))
+	$(call fetch,$(TFA_URL),tf-a-$(TFA_COMMIT).tar.gz,$(TFA_SHA256))
+	$(call fetch,$(DTC_URL),dtc-$(DTC_VER).tar.gz,$(DTC_SHA256))
+	$(call fetch,$(RKBIN_URL)/bin/rk35/$(DDR_BIN),$(DDR_BIN),$(DDR_SHA256))
+	$(call fetch,$(RKBIN_URL)/LICENSE,rkbin-LICENSE,$(RKBIN_LICENSE_SHA256))
+	rm -rf $(O)
+	mkdir -p $(O)/u-boot $(O)/tf-a
+	tar -C $(O)/u-boot --strip-components=1 -xf $(CACHE)/u-boot-$(UBOOT_VER).tar.gz
+	tar -C $(O)/tf-a --strip-components=1 -xf $(CACHE)/tf-a-$(TFA_COMMIT).tar.gz
+	mkdir -p $(O)/tf-a/contrib/dtc
+	tar -C $(O)/tf-a/contrib/dtc --strip-components=1 -xf $(CACHE)/dtc-$(DTC_VER).tar.gz
+	for p in patches/*.patch; do patch -d $(O)/u-boot -p1 -s --no-backup-if-mismatch < $$p; done
+
+override_dh_auto_build:
+	$(MK) -C $(O)/tf-a PLAT=rk3568 bl31 -j$$(nproc)
+	$(MK) -C $(O)/u-boot anbernic-rgxx3-rk3566_defconfig
+	$(MK) -C $(O)/u-boot -j$$(nproc) \
+		BL31=$(O)/tf-a/build/rk3568/release/bl31/bl31.elf ROCKCHIP_TPL=$(CACHE)/$(DDR_BIN)
+	test -s $(O)/u-boot/u-boot-rockchip.bin
+
+override_dh_auto_install:
+	install -D -m 644 $(O)/u-boot/u-boot-rockchip.bin $(DEST)/usr/lib/u-boot/rgxx3/u-boot-rockchip.bin
+	install -D -m 644 $(CACHE)/rkbin-LICENSE $(DEST)/usr/share/doc/u-boot-rgxx3/rkbin-LICENSE
+	install -D -m 644 $(O)/tf-a/docs/license.rst $(DEST)/usr/share/doc/u-boot-rgxx3/tf-a-license.rst
+
+override_dh_auto_test:
+
+override_dh_auto_clean:
+	rm -rf $(O)
+
+override_dh_strip:
+
+override_dh_dwz:
+
+override_dh_shlibdeps:

@@ -1,0 +1,3 @@
+# Firmware built into the RK3566 kernel image (CONFIG_EXTRA_FIRMWARE).
+# Nothing needed: the drivers that load firmware are modules (rtw88, btrtl; panfrost needs none)
+# and read it from the rootfs. build.sh always adds regulatory.db (cfg80211 is built in).

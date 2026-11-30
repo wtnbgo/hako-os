@@ -54,7 +54,7 @@ Status as of 2026-11-20.
 | `kernel/SOURCE.pin` | Source versions used (ROCKNIX commit, kernel version and sha256, linux-firmware tag, package version) |
 | `kernel/config/*.config` | Fragments layered on top of ROCKNIX's config (for Debian's initramfs, USB gadget, etc.) |
 | `kernel/firmware-<SOC>.list` | Firmware built into the kernel (GPU, DSP, etc.) |
-| `packages/` | Sources of our own packages (tables below). `hako-base` (hako-base / hako-session / hako-dev), `hako-launcher`, `hako-sdl-hello`, `hako-love`, `hako-raylib-hello`, `hako-raylib-classics`, `hako-siv3d-games`, `hako-mesa`, `rpmini-bsp`, `rg55g1-bsp` |
+| `packages/` | Sources of our own packages (tables below). `hako-base` (hako-base / hako-session / hako-dev), `hako-launcher`, `hako-sdl-hello`, `hako-love`, `hako-raylib-hello`, `hako-raylib-classics`, `hako-siv3d-games`, `hako-mesa`, `rpmini-bsp`, `rg55g1-bsp`, `rg353m-bsp`, `u-boot-rgxx3` |
 | `packages/hako-love/love`, `packages/hako-raylib-hello/raylib` | Upstream sources of LÖVE and raylib (git submodules, pinned versions). Fetch with `git submodule update --init` |
 | `samples/` | Samples that are not packaged (placed in `/data/dev/apps/` to run). `love-hello/` checks that LÖVE works |
 | `repo/` | reprepro apt repository. Only the configuration (`conf/`) is under git; the contents are generated |
@@ -175,6 +175,25 @@ The old names (rpmini-session / rpmini-dev / rpmini-launcher / rpmini-sdl-hello)
   (version and sha256 pinned): only freedreno (GL / GLES / EGL / GBM) and turnip (Vulkan), cross-compiled without LLVM.
 - Installed in `/usr/lib/hako/mesa`; Debian's Mesa is not replaced. Only programs that source `/usr/lib/hako/mesa/env.sh` (LD_LIBRARY_PATH, the glvnd EGL
   vendor file, the Vulkan ICD) use it; the session defaults of rg55g1-bsp do. Drop it once Debian's Mesa is 26.2 or later.
+
+**rg353m-bsp**: board support for the Anbernic RG353M (RK3566) (`packages/rg353m-bsp/`).
+
+- `rg353m-update-esp`: copies the kernel, initrd and DTB (`rockchip/rk3566-anbernic-rg353p.dtb`; the RG353M is identical to the RG353P)
+  to the ESP and writes `extlinux/extlinux.conf` for U-Boot.
+- `rg353m-padmerge`: the controls are three input devices (`gpio-keys-control`, `adc-joystick`, the F button `adc-keys-home`); they are
+  merged into one pad "Anbernic RG353M Gamepad" (uinput, 484b:3531, python3-evdev). The F button (`BTN_BACK` after a ROCKNIX patch) is sent
+  as `BTN_MODE`: hako's home button and SDL's guide. udev hides the source devices from SDL.
+- Session defaults: no rotation (640x480), the SDL pad mapping, `MESA_GL_VERSION_OVERRIDE=3.3` (panfrost offers desktop OpenGL 3.1 on the
+  Mali-G52, and raylib, which asks for OpenGL 3.3, would not start).
+- Audio: Debian's alsa-ucm-conf (`Rockchip/rk817-sound`) switches between speakers and headphones; a WirePlumber rule prefers rk817 over HDMI.
+- The USB gadget is on the port marked DC (fixed to device mode in the DTS).
+
+**u-boot-rgxx3**: U-Boot for the RGxx3 family (RK3566) (`packages/u-boot-rgxx3/`).
+
+- Builds `u-boot-rockchip.bin` from mainline U-Boot v2026.01 (`anbernic-rgxx3-rk3566_defconfig`, two ROCKNIX patches), TF-A (bl31) and the
+  rkbin DDR init (`rk3568_ddr_1560MHz_v1.26.bin`, redistributable under Rockchip's licence). Versions and sha256 are pinned in `debian/rules`.
+- It detects the model from an ADC value. The image build writes it to sector 64 of the SD card (`<binary>` in `elbe/rg353m-dev.xml`);
+  partitions start at 16MiB.
 
 **hako-launcher**: a launcher that starts apps from a list, doubling as system settings (`packages/hako-launcher/`). Also used in releases.
 

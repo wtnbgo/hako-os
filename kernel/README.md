@@ -5,6 +5,7 @@ Builds the kernel as Debian packages, one per SoC.
 ```
 kernel/build.sh             # SM8250 (Retroid Pocket Mini) -> out/kernel/linux-image-<ver>-rpmini_*.deb etc.
 SOC=SM4450 kernel/build.sh  # SM4450 (Anbernic RG 55G1)    -> out/kernel/linux-image-<ver>-sm4450_*.deb
+SOC=RK3566 kernel/build.sh  # RK3566 (Anbernic RG353M)     -> out/kernel/linux-image-7.2.11-rk3566_*.deb (own kernel version, see soc/RK3566.conf)
 kernel/build.sh prepare     # stop once the source tree is patched and configured
 JOBS=8 kernel/build.sh      # override parallelism (default: nproc)
 ```
@@ -27,7 +28,7 @@ The kernel tarball is shared (`build/kernel/dl/`).
 | kernel | kernel.org `linux-$KERNEL_VERSION.tar.xz` (sha256 checked) |
 | patches, DTS, base config | ROCKNIX `distribution` at `$ROCKNIX_COMMIT`, fetched sparse into `kernel/rocknix/` |
 | built-in firmware | linux-firmware.git at `$LINUX_FIRMWARE_TAG` (plus ROCKNIX extra-firmware for SM4450), list in `firmware-<SOC>.list`, hashes in `firmware-<SOC>.sha256` |
-| our additions | `patches/*.patch`, `dts/qcom/*.dts`, `config/*.config` |
+| our additions | `patches/*.patch` (all SoCs), `patches/soc-<SOC>/*.patch`, `dts/<vendor>/*.dts`, `config/*.config`, `config/soc-<SOC>/*.config` |
 
 Patch order follows ROCKNIX `scripts/unpack` for the device (SM8250 shown):
 

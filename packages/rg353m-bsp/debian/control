@@ -1,0 +1,32 @@
+Source: rg353m-bsp
+Section: misc
+Priority: optional
+Maintainer: hako-os <hako@hako-os>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.7.0
+Rules-Requires-Root: no
+
+Package: rg353m-bsp
+Architecture: all
+Depends: ${misc:Depends},
+ linux-image-7.2.11-rk3566,
+ u-boot-rgxx3,
+ initramfs-tools,
+ systemd,
+ python3-evdev,
+ firmware-realtek,
+ alsa-ucm-conf,
+ alsa-utils
+Conflicts: rpmini-bsp, rg55g1-bsp
+Description: Anbernic RG353M board support for hako
+ Board support for the Anbernic RG353M (Rockchip RK3566) booted by mainline
+ U-Boot from the SD card:
+  - installs the kernel, initrd and the device tree to the FAT boot partition
+    and writes extlinux/extlinux.conf (rg353m-update-esp)
+  - USB-C (the port marked DC) device mode: CDC-NCM network (192.168.7.2) and
+    CDC-ACM serial
+  - one gamepad from the three input devices of the controls (rg353m-padmerge)
+    and the SDL mapping for it (/usr/lib/hako/session.d/10-rg353m.sh)
+  - a WirePlumber rule that prefers the rk817 card over HDMI (the UCM profile
+    for it, speakers / headphones by jack, is in alsa-ucm-conf)
+ u-boot-rgxx3 carries the boot loader that the image build writes to the card.

@@ -3,6 +3,7 @@
 #
 #   kernel/build.sh                 SM8250 (Retroid Pocket Mini): linux-image-<ver>-rpmini
 #   SOC=SM4450 kernel/build.sh      SM4450 (Anbernic RG 55G1):   linux-image-<ver>-sm4450
+#   SOC=RK3566 kernel/build.sh      RK3566 (Anbernic RG353M):    linux-image-<ver>-rk3566
 #   kernel/build.sh prepare         stop after the configured source tree is ready
 #
 # Inputs (pinned in SOURCE.pin and soc/<SOC>.conf):
@@ -10,7 +11,7 @@
 #   - ROCKNIX patches + DTS + config for the SoC (ROCKNIX_COMMIT, ROCKNIX_DEVICE_DIR)
 #   - firmware built into the image (firmware-<SOC>.list: linux-firmware at
 #     LINUX_FIRMWARE_TAG, "extra:" entries from ROCKNIX extra-firmware)
-#   - our own patches/*.patch, dts/, config/*.config, config/soc-<SOC>/*.config
+#   - our own patches/*.patch, patches/soc-<SOC>/*.patch, dts/, config/*.config, config/soc-<SOC>/*.config
 # Output: out/kernel/*.deb
 set -euo pipefail
 
@@ -56,11 +57,16 @@ tar -C "$SRC" --strip-components=1 -xf "$TAR"
 
 # --- 3. patches (same order as ROCKNIX scripts/unpack, then ours) -------------------
 log "patch"
-SERIES=(
-  "$RX"/packages/linux/patches/mainline/*.patch
-  "$RX"/packages/linux/patches/"$KERNEL_VERSION"/*.patch
+# RX_PATCH_DIRS (soc/<SOC>.conf): ROCKNIX's common patch dirs for the SoC, in order
+# (packages/linux/package.mk PKG_PATCH_DIRS; the dir named after the version is added there automatically)
+SERIES=()
+for d in ${RX_PATCH_DIRS:-mainline $KERNEL_VERSION}; do
+  SERIES+=("$RX"/packages/linux/patches/"$d"/*.patch)
+done
+SERIES+=(
   "$RXDEV"/patches/linux/*.patch
   "$K"/patches/*.patch
+  "$K"/patches/soc-"$SOC"/*.patch
 )
 : > "$W/series.txt"
 for p in "${SERIES[@]}"; do
@@ -83,11 +89,13 @@ rsync -a "$RXDEV/linux/dts/" "$SRC/arch/arm64/boot/dts/"
 [ -d "$K/dts" ] && rsync -a "$K/dts/" "$SRC/arch/arm64/boot/dts/"
 # ROCKNIX names the dtbs on the make command line; register them in the Makefile
 # so that dtbs / dtbs_install (and therefore bindeb-pkg) pick them up.
-QMK=$SRC/arch/arm64/boot/dts/qcom/Makefile
-for d in "$RXDEV"/linux/dts/qcom/*.dts "$K"/dts/qcom/*.dts; do
+for d in "$RXDEV"/linux/dts/*/*.dts "$K"/dts/*/*.dts; do
   [ -f "$d" ] || continue
   b=$(basename "$d" .dts)
-  grep -q "$b\.dtb" "$QMK" || echo "dtb-\$(CONFIG_ARCH_QCOM)	+= $b.dtb" >> "$QMK"
+  v=$(basename "$(dirname "$d")")
+  case $v in qcom) a=QCOM ;; rockchip) a=ROCKCHIP ;; *) echo "dts: unknown vendor dir $v"; exit 1 ;; esac
+  MK=$SRC/arch/arm64/boot/dts/$v/Makefile
+  grep -q "$b\.dtb" "$MK" || echo "dtb-\$(CONFIG_ARCH_$a)	+= $b.dtb" >> "$MK"
 done
 
 # --- 5. firmware built into the image ----------------------------------------------
