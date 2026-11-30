@@ -200,7 +200,9 @@ Whether it boots depends on the internal eMMC, because the boot ROM reads the lo
 | empty (no loader) | should boot: the ROM reads the SD card's loader directly (not checked) |
 | stock Android (Rockchip miniloader) | not checked. If it does not read the SD card, back up the eMMC in MaskROM mode (power on holding F + volume down) and erase its loader |
 
-- Checked: display, touch, pad (F is the home button), audio (headphones take over when plugged in), USB, GPU (panfrost). Wi-Fi not tried yet.
+- Checked: display, touch, pad (F is the home button), audio (headphones take over when plugged in), USB, GPU (panfrost), Wi-Fi.
+- Join Wi-Fi with `iwctl station wlan0 connect "<SSID>"` (iwd keeps the passphrase in `/var/lib/iwd/` and reconnects by itself).
+  RTL8821CS (rtw88 over SDIO); on 5GHz about 5MB/s from a Debian mirror.
 - Details: `rg353m-bsp` and `u-boot-rgxx3` in the reference.
 
 ## Another way: Android root scripts (Retroid Pocket Mini)

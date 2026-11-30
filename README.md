@@ -16,7 +16,7 @@ Every component is a .deb.
 |---|---|---|---|---|
 | Retroid Pocket Mini (V1) | SM8250 (Snapdragon 865) | `rpmini-dev.img` | main target: display, touch, pad, audio, USB, Wi-Fi, Bluetooth, GPU, suspend | suspend is shallow (s2idle only); power off to keep the battery |
 | Anbernic RG 55G1 | SM4450 (Snapdragon G1 Gen 2) | `rg55g1-dev.img` | display, touch, pad, speakers, USB, GPU (hako-mesa), clock | headphones do not take over from the speakers; fan always on; Wi-Fi connection not tried yet |
-| Anbernic RG353M | RK3566 | `rg353m-dev.img` | boots from SD with mainline U-Boot (no OpenABL): display, touch, pad, audio (speakers / headphones), USB, GPU (panfrost) | Wi-Fi not tried yet; with the stock Android loader on the eMMC, booting from SD is not checked |
+| Anbernic RG353M | RK3566 | `rg353m-dev.img` | boots from SD with mainline U-Boot (no OpenABL): display, touch, pad, audio (speakers / headphones), USB, Wi-Fi, GPU (panfrost) | with the stock Android loader on the eMMC, booting from SD is not checked |
 
 Setting up a device (backup and OpenABL over EDL from a Windows or Linux PC, then the image; the RG353M only needs the SD card): [docs chapter 1](docs/en/1-device-setup.md).
 How the RG 55G1 was brought up: [chapter 5](docs/en/5-example-rg55g1.md).
