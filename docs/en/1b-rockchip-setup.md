@@ -47,7 +47,7 @@ The ROM reads the eMMC first, so **whether the SD card boots depends on the eMMC
 - A supported device and a microSD card (8GB or larger)
 - A USB-C cable (into the port marked **DC**; that is the USB gadget side)
 - With stock Android on the eMMC: a Linux PC and `rkdeveloptool` (Ubuntu / Debian package)
-- Handy: a serial console (3.3V USB serial, 1500000 baud). It shows everything the boot loaders do
+- The normal procedure needs no serial console (see the note under "How to check" below).
 
 ## 1. Boot from the SD card
 
@@ -176,14 +176,20 @@ The U-Boot defconfig differs, so copy `packages/u-boot-rgxx3` to a new `u-boot-<
 ### How to check
 
 1. Boot a working distribution such as ROCKNIX from SD and take the baseline ([chapter 4](4-new-boards.md)). Note ROCKNIX's U-Boot config and patches too.
-2. Connect a serial console. It shows what the TPL, SPL and U-Boot each read, which makes boot problems quick to narrow down
-   (on the RG353M this is how we saw that the stock loader ignores the SD card and that Android's U-Boot picks its boot device from the ATAG).
+2. If it does not boot, first swap the SD card for a working distribution such as ROCKNIX to tell a device problem from an SD card problem.
+   When it stops in the boot loader nothing shows on the screen, so narrow it down from how it differs from ROCKNIX's U-Boot (config and patches).
 3. Start with the SD card only (do not touch the eMMC). Only for a device whose stock eMMC loader keeps it from booting from SD, consider "Next to Android" above.
    Before writing the eMMC, save its start (at least sectors 0-8191) with `rkdeveloptool read`.
 
+> **Note: serial console**
+> On the RG353M used for development we happened to find serial (UART2) pads on the board, soldered wires to them and
+> connected a 3.3V USB serial adapter (1500000 baud). It shows all output of the TPL, SPL, U-Boot and kernel; that is how we saw
+> that the stock loader ignores the SD card and that Android's U-Boot picks its boot device from the ATAG.
+> It means opening the device and modifying the board, and may not be possible on every model or unit. The steps in this chapter work without it.
+
 ## Asking an agent (examples)
 
-- "The RG353M does not boot from SD. I'll take a serial log: start recording the COM port and tell me when to power on."
+- "The RG353M does not boot from SD, but a ROCKNIX SD card does. Compare the config and patches of ROCKNIX's U-Boot with `u-boot-rgxx3`."
 - "There is Android on the eMMC and I want to keep it. Take the idbloader out and show me what to save and the commands before writing."
 - "I want to support the RG353V. From ROCKNIX's DTS, list how it differs from rg353m-bsp (DTB, pad, screen)."
 
