@@ -2,21 +2,29 @@
 
 [日本語](../ja/4-新しい機種への対応.md)
 
-How to run hako on a device of the same family (Qualcomm-based handheld game consoles that can boot via OpenABL).
-The device-independent parts (`hako-*`) are used as-is; the device-specific parts are added separately as a `<device>-bsp` package and an image definition.
+How to run hako on another device. The device-independent parts (`hako-*`) are used as-is; the device-specific parts are added
+separately as a `<device>-bsp` package and an image definition.
 
-> Work on a new device involves rewriting the bootloader. First read [1-device-setup.md](1-device-setup.md)
-> as written for the Retroid Pocket Mini, and understand what it does before proceeding.
+This chapter is the part common to every family (kernel, bsp, image definition, verification).
+The boot loader side differs per family, so read "Similar devices" at the end of that family's chapter along with it.
+
+| Family | Boot loader side | Example |
+|---|---|---|
+| Qualcomm (boots with OpenABL) | ["Similar devices" in 1a](1a-qualcomm-setup.md#similar-devices) (OpenABL, EDL settings) | [5-example-rg55g1.md](5-example-rg55g1.md) (SM4450) |
+| Rockchip (boots with U-Boot) | ["Similar devices" in 1b](1b-rockchip-setup.md#similar-devices) (U-Boot package, the eMMC loader) | RG353M (RK3566; 1b) |
+
+> Work on a new device may involve rewriting the bootloader. First read 1a or 1b for a close device
+> and understand what it does before proceeding.
 
 ## Checking the prerequisites
 
 | What to check | Where to look |
 |---|---|
-| Whether OpenABL supports the device (SoC) | The support list and releases of [OpenABL](https://github.com/OpenHandheldCollective/OpenABL) |
+| Whether a boot loader can boot it from SD | Qualcomm: OpenABL support (1a). Rockchip: a mainline U-Boot defconfig (1b) |
 | Whether a Linux kernel and DTS exist | Distributions that run on the device, such as ROCKNIX. Mainline support status |
 | Where to get firmware (GPU, DSP, Wi-Fi) | linux-firmware, files bundled with distributions |
 
-- **Devices with the same SoC (SM8250)** (Retroid Pocket 5, Mini V2, Flip 2, etc.) can likely use the kernel as-is, with only DTS and bsp differences.
+- **Devices with the same SoC** (SM8250: Retroid Pocket 5, Mini V2, Flip 2; RK3566: RG353P/V, RG503, etc.) can likely use the kernel as-is, with only DTS and bsp differences.
 - **Devices with a different SoC** require redoing everything from the kernel build (`kernel/`).
 
 ## How to proceed
@@ -33,7 +41,7 @@ cat /proc/bus/input/devices; amixer contents; aplay -l
 ls /sys/class/drm; cat /sys/class/drm/*/modes
 ```
 
-Also note the ESP boot entries (`loader/entries/*.conf`) and the name of the dtb in use.
+Also note the ESP boot entries (`loader/entries/*.conf` on Qualcomm devices, `extlinux/extlinux.conf` on Rockchip devices) and the name of the dtb in use.
 
 ### 2. Kernel
 
@@ -45,12 +53,12 @@ Also note the ESP boot entries (`loader/entries/*.conf`) and the name of the dtb
 
 ### 3. Board package `<device>-bsp`
 
-Copy `packages/rpmini-bsp/`, rename it, and adapt its contents to the new device.
+Copy the bsp of a close device (`packages/rpmini-bsp/` for Qualcomm, `packages/rg353m-bsp/` for Rockchip), rename it, and adapt its contents to the new device.
 
 | Contents | What to change |
 |---|---|
 | Dependencies (`debian/control`) | Kernel package name, required firmware |
-| ESP updates (`/usr/sbin/rpmini-update-esp`, `/etc/default/rpmini-esp`) | dtb name, boot entry file name, kernel command line |
+| ESP updates (`/usr/sbin/<device>-update-esp`, `/etc/default/<device>-esp`) | dtb name, boot entry file name (extlinux on Rockchip devices), kernel command line |
 | USB gadget (`usb-gadget` and its service, `*-usb0.network`) | USB controller name (`/sys/class/udc`). Keeping the addresses the same makes things easier |
 | UCM (`/usr/share/alsa/ucm2/...`) and WirePlumber settings | Audio routing. Base it on `amixer contents` from the baseline data and the distribution's UCM |
 | udev rules | Making the gamepad be treated as a joystick, the rotation matrix for touch coordinates |
@@ -63,25 +71,17 @@ Copy `packages/rpmini-bsp/`, rename it, and adapt its contents to the new device
 
 ### 4. Image definition
 
-- Copy `elbe/rpmini-dev.xml` to create `elbe/<device>-dev.xml`, and fix the kernel and bsp package names, the hostname,
-  and the comments describing the ESP contents.
+- Copy the `elbe/<device>-dev.xml` of a close device to create the new one, and fix the kernel and bsp package names, the hostname,
+  and the comments describing the ESP contents. On Rockchip devices also check the `<binary>` line that writes U-Boot and where the first partition starts (16MiB or later).
 - Build with `BOARD=<device> bash scripts/build-image.sh dev` (uses `elbe/<device>-dev.xml`).
-- For the first boot, select the device in the OpenABL menu and boot.
+- The first boot is as in the family's chapter (Qualcomm: pick the device in the OpenABL menu; Rockchip: just insert the SD card).
 
-### 5. EDL settings
+### 5. Boot loader side
 
-Add the device to the device table (`DEVICES`) in `tools/edl/hako_edl.py`.
+Follow "Similar devices" in the family's chapter.
 
-| Field | Content |
-|---|---|
-| `luns` | number of UFS LUNs (reading the GPT over EDL fails on a LUN that does not exist, so it shows) |
-| `loader` / `loader_sha256` | file name and hash of the EDL loader; often found in the manufacturer's recovery package (for QFIL) |
-| `openabl_sha256` / `openabl_size` | the OpenABL elf for that SoC |
-| `backup` | partitions to save. Always include ABL and the unit-specific ones (persist, modemst, fsg, devinfo, ...) |
-
-- Start with `backup` and `check` only (read only), and compare with what Android can read (`/dev/block/by-name/`) if possible.
-- How to enter EDL (key combination or `adb reboot edl`) also differs per device; add it to the table in [1-device-setup.md](1-device-setup.md).
-- The Android root scripts (`tools/rpmini-android/`) are a fallback. They do not work on every device or firmware (chapter 5, 1.2).
+- Qualcomm: the OpenABL elf, and the entry in the device table (`DEVICES`) of `tools/edl/hako_edl.py` ([1a](1a-qualcomm-setup.md#similar-devices)).
+- Rockchip: the U-Boot package (whether `u-boot-rgxx3` is enough or a new one is needed), and what to do when the stock loader is on the eMMC ([1b](1b-rockchip-setup.md#similar-devices)).
 
 ### 6. Verifying operation
 
@@ -96,7 +96,7 @@ Fill in the table in "Hardware status" in [reference.md](reference.md) for the n
 | Wi-Fi, Bluetooth | `iwctl`, `bluetoothctl` |
 | Boot time | `systemd-analyze` |
 
-A full worked example (research, preparation, EDL backup and flashing, first boot) is [5-example-rg55g1.md](5-example-rg55g1.md).
+A full worked example on a Qualcomm device (research, preparation, EDL backup and flashing, first boot) is [5-example-rg55g1.md](5-example-rg55g1.md).
 
 ## Asking an agent (examples)
 

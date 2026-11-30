@@ -2,18 +2,20 @@
 
 [English](../en/README.md)
 
-hako は、OpenABL で起動できる Qualcomm 機の携帯ゲーム機で Debian trixie (arm64) を動かし、
-自前のアプリを載せるための環境です。今の対象機は **Retroid Pocket Mini (V1, SM8250) だけ**です。
+hako は、Android の携帯ゲーム機で Debian trixie (arm64) を動かし、自前のアプリを載せるための環境です。
+主な対象機は Retroid Pocket Mini (V1, SM8250) で、Anbernic RG 55G1 (SM4450) と RG353M (RK3566) にも対応しています。
 
 ## 読む順番
 
 | # | 文書 | 内容 |
 |---|---|---|
-| 1 | [1-実機の準備.md](1-実機の準備.md) | EDL でバックアップ → OpenABL → dev イメージを SD に書いて起動するまで (Retroid Pocket Mini、RG 55G1。PC は Windows か Linux) |
+| 1 | [1-実機の準備.md](1-実機の準備.md) | 機種ごとの準備の入口と、dev イメージを SD に書いて起動し ssh で入るまで |
+| 1a | [1a-Qualcomm機の準備.md](1a-Qualcomm機の準備.md) | Qualcomm 機 (Retroid Pocket Mini、RG 55G1): EDL でバックアップ → OpenABL を書く。PC は Windows か Linux |
+| 1b | [1b-Rockchip機の準備.md](1b-Rockchip機の準備.md) | Rockchip 機 (RG353M): SD の U-Boot で起動。eMMC の Android と併用する方法、類似機種への広げ方 |
 | 2 | [2-開発の基本とサンプル.md](2-開発の基本とサンプル.md) | 実機にアプリを入れて動かす日々の手順と、各サンプル (SDL3 / LÖVE / raylib / Siv3D / 吉里吉里Z) の扱い方 |
 | 3 | [3-アプリをまとめる.md](3-アプリをまとめる.md) | 作ったものを .deb にし、それを入れたイメージ 1 つにまとめる手順 |
-| 4 | [4-新しい機種への対応.md](4-新しい機種への対応.md) | 同じ系統 (OpenABL + Qualcomm) の別の機種向けにイメージを用意する手順 |
-| 5 | [5-実例-RG55G1.md](5-実例-RG55G1.md) | 4 章の実例: Anbernic RG 55G1 (SM4450) |
+| 4 | [4-新しい機種への対応.md](4-新しい機種への対応.md) | 別の機種向けにイメージを用意する共通の手順 (ブートローダーまわりは 1a / 1b) |
+| 5 | [5-実例-RG55G1.md](5-実例-RG55G1.md) | 4 章と 1a の実例: Anbernic RG 55G1 (SM4450) |
 | - | [リファレンス.md](リファレンス.md) | 構成・パッケージ・設定・トラブル対処の詳細 |
 
 ## AI エージェントと進める
@@ -40,8 +42,9 @@ hako は、OpenABL で起動できる Qualcomm 機の携帯ゲーム機で Debia
 
 | 用語 | 意味 |
 |---|---|
-| OpenABL | Qualcomm 機のブートローダー (ABL) の置き換え。SD などから Linux を起動できるようにする |
-| ESP | SD の先頭の FAT パーティション。カーネル・initrd・dtb と起動エントリが入る |
+| OpenABL | Qualcomm 機のブートローダー (ABL) の置き換え。SD などから Linux を起動できるようにする (1a) |
+| idbloader | Rockchip 機のローダーの前半 (DDR 初期化の TPL と U-Boot の SPL)。SD や eMMC のセクター 64 に置く (1b) |
+| ESP | SD の先頭の FAT パーティション。カーネル・initrd・dtb と起動エントリ (Rockchip 機は extlinux) が入る |
 | ELBE | Debian のパッケージからイメージを組み立てるツール。VM (initvm) の中でビルドする |
 | bsp | Board Support Package。機種固有のものをまとめたパッケージ (`rpmini-bsp`) |
 | `.app` | ランチャーにアプリを登録する小さな設定ファイル |

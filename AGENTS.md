@@ -7,7 +7,8 @@ When you change a document, update both languages.
 
 ## What this is
 
-hako: Debian trixie (arm64) for handheld game consoles with Qualcomm SoCs booted by OpenABL.
+hako: Debian trixie (arm64) for Android handheld game consoles, booted from SD: Qualcomm SoCs through
+OpenABL (setup: docs chapter 1a), Rockchip SoCs through mainline U-Boot (docs chapter 1b).
 Everything on the device is a .deb from `packages/` or Debian; images are built with ELBE.
 Boards: Retroid Pocket Mini V1 (SM8250, board package `rpmini-bsp`), Anbernic RG 55G1 (SM4450, `rg55g1-bsp`) and
 Anbernic RG353M (RK3566, `rg353m-bsp`, boots from SD with mainline U-Boot `u-boot-rgxx3`; ssh with `-o HostKeyAlias=rg353m`).

@@ -1,8 +1,9 @@
 # hako-os
 
-hako: a Debian trixie (arm64) based environment for game consoles with Qualcomm
-SoCs booted by OpenABL, for deploying our own applications. Images are built with ELBE.
-Every component is a .deb.
+hako: a Debian trixie (arm64) based environment for Android handheld game consoles,
+for deploying our own applications. It boots from a microSD card and leaves the built-in
+Android in place: Qualcomm devices through OpenABL, Rockchip devices through mainline U-Boot.
+Images are built with ELBE. Every component is a .deb.
 
 ![hako on a Retroid Pocket Mini running the raylib sample](docs/images/device-rpmini.jpg)
 
@@ -18,7 +19,7 @@ Every component is a .deb.
 | Anbernic RG 55G1 | SM4450 (Snapdragon G1 Gen 2) | `rg55g1-dev.img` | display, touch, pad, speakers, USB, GPU (hako-mesa), clock | headphones do not take over from the speakers; fan always on; Wi-Fi connection not tried yet |
 | Anbernic RG353M | RK3566 | `rg353m-dev.img` | boots from SD with mainline U-Boot (no OpenABL): display, touch, pad, audio (speakers / headphones), USB, Wi-Fi, GPU (panfrost) | the stock Android loader ignores the SD card: write the mainline SPL to the eMMC to keep Android (volume up at power on) |
 
-Setting up a device (backup and OpenABL over EDL from a Windows or Linux PC, then the image; the RG353M needs the SD card, plus the mainline SPL on the eMMC when stock Android is there): [docs chapter 1](docs/en/1-device-setup.md).
+Setting up a device: [docs chapter 1](docs/en/1-device-setup.md), then the boot loader side per SoC family: [1a](docs/en/1a-qualcomm-setup.md) for Qualcomm (backup and OpenABL over EDL from a Windows or Linux PC), [1b](docs/en/1b-rockchip-setup.md) for Rockchip (U-Boot on the SD card; the mainline SPL on the eMMC to keep stock Android).
 How the RG 55G1 was brought up: [chapter 5](docs/en/5-example-rg55g1.md).
 
 | dir | content |

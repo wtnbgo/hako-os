@@ -196,7 +196,7 @@ The old names (rpmini-session / rpmini-dev / rpmini-launcher / rpmini-sdl-hello)
   partitions start at 16MiB.
 - Our patch `0011`: with volume up (GPIO3_A7) held at power on, the SPL skips the SD card (`mmc@fe2b0000`) and loads the U-Boot on the eMMC.
   With stock Android on the eMMC, it passes that U-Boot ATAG_BOOTDEV (eMMC) and the boot mode BOOT_NORMAL (PMU_GRF OS_REG0)
-  (without them it boots hako from the SD card / shows its charging screen with a charger plugged in). How to set it up: RG353M in [chapter 1](1-device-setup.md).
+  (without them it boots hako from the SD card / shows its charging screen with a charger plugged in). How to set it up: "Next to Android" in [1b](1b-rockchip-setup.md).
 - `debian/rules` stops the build when a patch does not apply.
 
 **hako-launcher**: a launcher that starts apps from a list, doubling as system settings (`packages/hako-launcher/`). Also used in releases.
@@ -493,7 +493,7 @@ before starting it to get nearly the same conditions (the `HAKO_PAD_LAYOUT` swap
   Note that the USB gadget service is configured not to restart on update (restarting it would drop the USB connection).
 - **Going back to Android**: holding Volume + at boot starts Android (the internal Android is still there).
   To restore stock ABL in place of OpenABL itself, run `tools/edl/hako_edl.py <device> restore <backup>` over EDL
-  (writes back `abl_a` / `abl_b` from the backup taken before installing it; see "Reverting" in [1-device-setup.md](1-device-setup.md)).
+  (writes back `abl_a` / `abl_b` from the backup taken before installing it; see "Reverting" in [1a-qualcomm-setup.md](1a-qualcomm-setup.md)).
 
 ### Quirks of "Run Script as Root" (Android)
 

@@ -180,7 +180,7 @@ BOARD=rg55g1 bash scripts/build-image.sh dev   # -> rg55g1-dev.img
   - **On V3.0.9 they cannot read the partitions, so they were used neither for the backup nor for writing** (1.2). `run_check.sh` still shows the device values.
 - The EDL reads and writes were first done by hand, with a script that made the fh_loader XML files.
   That was later folded into `tools/edl/hako_edl.py`, which runs on Windows (QPST) and Linux (qdl) and is shared with the
-  Retroid Pocket Mini ([1-device-setup.md](1-device-setup.md)). What differs per device (loader, number of LUNs, partitions to save,
+  Retroid Pocket Mini ([1a-qualcomm-setup.md](1a-qualcomm-setup.md)). What differs per device (loader, number of LUNs, partitions to save,
   OpenABL hash) goes in the device table (`DEVICES`) in the script.
   - Partition locations always come from the GPT, never typed by hand.
 
@@ -203,7 +203,7 @@ adb shell getprop ro.boot.flash.locked   # 0 (unlocked)
 
 ### 3.2 Back up over EDL
 
-The PC tools are as in step 1 of [1-device-setup.md](1-device-setup.md) (QPST on Windows this time; the one from QFIL 2.0.3.5 worked).
+The PC tools are as in step 1 of [1a-qualcomm-setup.md](1a-qualcomm-setup.md) (QPST on Windows this time; the one from QFIL 2.0.3.5 worked).
 The loader `xbl_s_devprg_ns.melf` is the one in `stock/firmware/` of TheGammaSqueeze/sd-tools
 (signed with Qualcomm test keys, 1.7 MB). Third-party, so it is not in the repository.
 
