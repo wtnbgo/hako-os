@@ -132,7 +132,8 @@ Write it from the stock loader's Loader mode (Linux PC):
   - A USB camera (UVC, Elecom UCAM-C520FBBK) connects at high speed and `v4l2-ctl` captures 1280x720 MJPEG (`uvcvideo` since 7.2.11-3).
   - Plugging a device into OTG while running can knock the DC link down to full speed and drop ssh (replugging the DC cable brings it back).
     With the device plugged in at boot both run at high speed.
-  - USB audio (`snd-usb-audio`) is built into the kernel; the camera's microphone shows up as a sound card. Playback on a USB DAC has not been checked.
+  - USB audio (`snd-usb-audio`) is built into the kernel; the camera's microphone shows up as a sound card.
+    USB-C earphones with a built-in DAC appear as a PipeWire output and play when chosen. The default output stays on the device (`51-rg353m.conf` prefers the rk817).
 - Details: `rg353m-bsp` and `u-boot-rgxx3` in the reference.
 
 ## Similar devices

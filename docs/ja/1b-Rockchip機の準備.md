@@ -133,7 +133,8 @@ flowchart TD
   - USB カメラ (UVC、Elecom UCAM-C520FBBK) が high-speed でつながり、`v4l2-ctl` で 1280x720 の MJPEG が取れた (`uvcvideo` は 7.2.11-3 から)。
   - 起動中に OTG に機器を挿すと、その瞬間に DC 側の接続が full-speed に落ちて ssh が切れることがある (DC のケーブルを挿し直すと戻る)。
     機器を挿したまま起動すれば両方 high-speed で動く。
-  - USB オーディオ (`snd-usb-audio`) はカーネルに組み込み。カメラのマイクがサウンドカードとして出た。USB の DAC での再生は未確認。
+  - USB オーディオ (`snd-usb-audio`) はカーネルに組み込み。カメラのマイクがサウンドカードとして出た。
+    USB-C の DAC 内蔵イヤホンは PipeWire の出力先として現れ、指定すれば鳴った。標準の出力は本体のまま (`51-rg353m.conf` が rk817 を優先するため)。
 - 詳しくはリファレンスの `rg353m-bsp` と `u-boot-rgxx3` の項。
 
 ## 類似機種への対応
