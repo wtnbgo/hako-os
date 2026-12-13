@@ -126,6 +126,14 @@ flowchart TD
 - 画面・タッチ・パッド (F ボタンは HOME)・音 (ヘッドホンの抜き差しで切り替え)・USB・GPU (panfrost)・Wi-Fi。
 - Wi-Fi は `iwctl station wlan0 connect "<SSID>"` でつなぐ (パスフレーズは iwd が `/var/lib/iwd/` に保存し、次から自動でつながる)。
   RTL8821CS (rtw88、SDIO) で、5GHz につないで Debian のミラーから約 5MB/s。
+- USB-C は 2 つある。DC ポートは USB のデバイスモード (PC とのネットワーク・シリアル)、OTG ポートは USB のホスト。
+  両方を同時に使えるので、DC で ssh しながら OTG に機器をつなげる。
+  - OTG ポートの給電 (RK817 の OTG スイッチ) はどこからも使われておらず、起動時に切られていた。
+    カーネル 7.2.11-3 のパッチ (`0002-rg353x-power-the-otg-port.patch`) で、ホスト側の USB2 PHY の電源にした。
+  - USB カメラ (UVC、Elecom UCAM-C520FBBK) が high-speed でつながり、`v4l2-ctl` で 1280x720 の MJPEG が取れた (`uvcvideo` は 7.2.11-3 から)。
+  - 起動中に OTG に機器を挿すと、その瞬間に DC 側の接続が full-speed に落ちて ssh が切れることがある (DC のケーブルを挿し直すと戻る)。
+    機器を挿したまま起動すれば両方 high-speed で動く。
+  - USB オーディオ (`snd-usb-audio`) はカーネルに組み込み。カメラのマイクがサウンドカードとして出た。USB の DAC での再生は未確認。
 - 詳しくはリファレンスの `rg353m-bsp` と `u-boot-rgxx3` の項。
 
 ## 類似機種への対応

@@ -125,6 +125,14 @@ Write it from the stock loader's Loader mode (Linux PC):
 - Display, touch, pad (F is the home button), audio (headphones take over when plugged in), USB, GPU (panfrost), Wi-Fi.
 - Join Wi-Fi with `iwctl station wlan0 connect "<SSID>"` (iwd keeps the passphrase in `/var/lib/iwd/` and reconnects by itself).
   RTL8821CS (rtw88 over SDIO); on 5GHz about 5MB/s from a Debian mirror.
+- There are two USB-C ports: DC is USB device mode (network and serial to the PC), OTG is a USB host.
+  Both work at once, so a device can sit on OTG while you ssh over DC.
+  - Nothing used the OTG port's power (the RK817 OTG switch), so it was switched off at boot.
+    The kernel 7.2.11-3 patch (`0002-rg353x-power-the-otg-port.patch`) makes it the supply of the host port's USB2 PHY.
+  - A USB camera (UVC, Elecom UCAM-C520FBBK) connects at high speed and `v4l2-ctl` captures 1280x720 MJPEG (`uvcvideo` since 7.2.11-3).
+  - Plugging a device into OTG while running can knock the DC link down to full speed and drop ssh (replugging the DC cable brings it back).
+    With the device plugged in at boot both run at high speed.
+  - USB audio (`snd-usb-audio`) is built into the kernel; the camera's microphone shows up as a sound card. Playback on a USB DAC has not been checked.
 - Details: `rg353m-bsp` and `u-boot-rgxx3` in the reference.
 
 ## Similar devices
