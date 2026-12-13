@@ -1,3 +1,12 @@
+rg353m-bsp (0.1.2) trixie; urgency=medium
+
+  * WirePlumber: USB audio (OTG port) and Bluetooth audio rank above the
+    rk817 card. The rk817 preference kept the built-in speakers as the
+    default even with USB-C earphones plugged in; now plugging or connecting
+    one moves the output to it, and unplugging moves it back.
+
+ -- hako-os <hako@hako-os>  Sun, 13 Dec 2026 15:00:00 +0900
+
 rg353m-bsp (0.1.1) trixie; urgency=medium
 
   * padmerge: the F button's input device is "adc-keys-home" and sends

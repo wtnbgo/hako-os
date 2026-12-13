@@ -133,7 +133,8 @@ Write it from the stock loader's Loader mode (Linux PC):
   - Plugging a device into OTG while running can knock the DC link down to full speed and drop ssh (replugging the DC cable brings it back).
     With the device plugged in at boot both run at high speed.
   - USB audio (`snd-usb-audio`) is built into the kernel; the camera's microphone shows up as a sound card.
-    USB-C earphones with a built-in DAC appear as a PipeWire output and play when chosen. The default output stays on the device (`51-rg353m.conf` prefers the rk817).
+    USB-C earphones with a built-in DAC appear as a PipeWire output and play.
+    `51-rg353m.conf` (rg353m-bsp 0.1.2) ranks USB and Bluetooth audio above the rk817, so plugging them in makes them the default output and unplugging moves it back.
 - Details: `rg353m-bsp` and `u-boot-rgxx3` in the reference.
 
 ## Similar devices
