@@ -28,7 +28,7 @@ The kernel tarball is shared (`build/kernel/dl/`).
 | kernel | kernel.org `linux-$KERNEL_VERSION.tar.xz` (sha256 checked) |
 | patches, DTS, base config | ROCKNIX `distribution` at `$ROCKNIX_COMMIT`, fetched sparse into `kernel/rocknix/` |
 | built-in firmware | linux-firmware.git at `$LINUX_FIRMWARE_TAG` (plus ROCKNIX extra-firmware for SM4450), list in `firmware-<SOC>.list`, hashes in `firmware-<SOC>.sha256` |
-| our additions | `patches/*.patch` (all SoCs), `patches/soc-<SOC>/*.patch`, `dts/<vendor>/*.dts`, `config/*.config`, `config/soc-<SOC>/*.config` |
+| our additions | `patches/*.patch` (all SoCs), `patches/soc-<SOC>/*.patch`, `patches/soc-<SOC>/dts/*.patch` (patches to ROCKNIX's device trees, applied after they are copied in), `dts/<vendor>/*.dts`, `config/*.config`, `config/soc-<SOC>/*.config` |
 
 Patch order follows ROCKNIX `scripts/unpack` for the device (SM8250 shown):
 

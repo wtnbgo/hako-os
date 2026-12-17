@@ -12,6 +12,7 @@
 #   - firmware built into the image (firmware-<SOC>.list: linux-firmware at
 #     LINUX_FIRMWARE_TAG, "extra:" entries from ROCKNIX extra-firmware)
 #   - our own patches/*.patch, patches/soc-<SOC>/*.patch, dts/, config/*.config, config/soc-<SOC>/*.config
+#   - patches/soc-<SOC>/dts/*.patch: patches to ROCKNIX's device trees, applied after they are copied in
 # Output: out/kernel/*.deb
 set -euo pipefail
 
@@ -96,6 +97,12 @@ for d in "$RXDEV"/linux/dts/*/*.dts "$K"/dts/*/*.dts; do
   case $v in qcom) a=QCOM ;; rockchip) a=ROCKCHIP ;; *) echo "dts: unknown vendor dir $v"; exit 1 ;; esac
   MK=$SRC/arch/arm64/boot/dts/$v/Makefile
   grep -q "$b\.dtb" "$MK" || echo "dtb-\$(CONFIG_ARCH_$a)	+= $b.dtb" >> "$MK"
+done
+# our patches to ROCKNIX's device trees (those files only exist from here on)
+for p in "$K"/patches/soc-"$SOC"/dts/*.patch; do
+  [ -f "$p" ] || continue
+  echo "${p#$K/}" >> "$W/series.txt"
+  patch -d "$SRC" -p1 -s --no-backup-if-mismatch < "$p" || { echo "FAILED: $p"; exit 1; }
 done
 
 # --- 5. firmware built into the image ----------------------------------------------

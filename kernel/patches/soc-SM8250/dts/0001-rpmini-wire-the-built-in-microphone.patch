@@ -1,0 +1,47 @@
+From: hako-os <hako@hako-os>
+Subject: [PATCH] arm64: dts: qcom: rpmini: wire the built-in microphone
+
+The Retroid Pocket Mini's built-in microphone is a digital mic on WCD938x
+DMIC4 powered by MIC BIAS3, like the Flip 2. The DT had no route to it, so
+DAPM never turned on the mic or its bias and captures were all zeros.
+
+--- a/arch/arm64/boot/dts/qcom/sm8250-retroidpocket-rpmini.dts	2026-12-17 14:23:28.101284075 +0900
++++ b/arch/arm64/boot/dts/qcom/sm8250-retroidpocket-rpmini.dts	2026-12-17 14:23:28.102975401 +0900
+@@ -96,3 +96,37 @@
+ 		rotation = <90>;
+ 	};
+ };
++
++/*
++ * The built-in microphone is a digital mic on WCD938x DMIC4, powered by
++ * MIC BIAS3 (the same wiring as the Retroid Pocket Flip 2). Without these
++ * routes DAPM never powers it and captures from it are silent.
++ */
++&sound {
++	widgets =
++		"Microphone", "Internal Mic";
++	audio-routing =
++		"SpkrLeft IN", "WSA_SPK1 OUT",
++		"SpkrRight IN", "WSA_SPK2 OUT",
++		"IN1_HPHL", "HPHL_OUT",
++		"IN2_HPHR", "HPHR_OUT",
++		"AMIC1", "MIC BIAS1",
++		"AMIC2", "MIC BIAS2",
++		"AMIC3", "MIC BIAS3",
++		"AMIC4", "MIC BIAS3",
++		"AMIC5", "MIC BIAS4",
++		"DMIC4", "Internal Mic",
++		"DMIC4", "MIC BIAS3",
++		"TX SWR_ADC0", "ADC1_OUTPUT",
++		"TX SWR_ADC1", "ADC2_OUTPUT",
++		"TX SWR_ADC2", "ADC3_OUTPUT",
++		"TX SWR_ADC3", "ADC4_OUTPUT",
++		"TX SWR_DMIC0", "DMIC1_OUTPUT",
++		"TX SWR_DMIC1", "DMIC2_OUTPUT",
++		"TX SWR_DMIC2", "DMIC3_OUTPUT",
++		"TX SWR_DMIC3", "DMIC4_OUTPUT",
++		"TX SWR_DMIC4", "DMIC5_OUTPUT",
++		"TX SWR_DMIC5", "DMIC6_OUTPUT",
++		"TX SWR_DMIC6", "DMIC7_OUTPUT",
++		"TX SWR_DMIC7", "DMIC8_OUTPUT";
++};

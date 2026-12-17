@@ -1,3 +1,11 @@
+rpmini-bsp (0.2.7) trixie; urgency=medium
+
+  * UCM: add the built-in microphone (WCD938x DMIC4) as the "Mic" capture
+    device. The headset mic takes over while a headset is plugged in.
+    Needs kernel 7.2-7 or later for the DT routes to the mic.
+
+ -- hako-os <hako@hako-os>  Thu, 17 Dec 2026 14:26:34 +0900
+
 rpmini-bsp (0.2.6) trixie; urgency=medium
 
   * No penguin logo, no cursor and no kernel warnings on the screen before
